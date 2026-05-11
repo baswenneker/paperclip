@@ -99,6 +99,17 @@ import {
   agentConfigurationDoc as openclawGatewayAgentConfigurationDoc,
   models as openclawGatewayModels,
 } from "@paperclipai/adapter-openclaw-gateway";
+import {
+  execute as artificResponsesExecute,
+  testEnvironment as artificResponsesTestEnvironment,
+  getConfigSchema as getArtificResponsesConfigSchema,
+  listArtificSkills,
+  syncArtificSkills,
+} from "@paperclipai/adapter-artific-responses/server";
+import {
+  agentConfigurationDoc as artificResponsesAgentConfigurationDoc,
+  models as artificResponsesModels,
+} from "@paperclipai/adapter-artific-responses";
 import { listCodexModels, refreshCodexModels } from "./codex-models.js";
 import { listCursorModels } from "./cursor-models.js";
 import {
@@ -360,6 +371,25 @@ const openclawGatewayAdapter: ServerAdapterModule = {
   agentConfigurationDoc: openclawGatewayAgentConfigurationDoc,
 };
 
+const artificResponsesAdapter: ServerAdapterModule = {
+  type: "artific_responses",
+  execute: artificResponsesExecute,
+  testEnvironment: artificResponsesTestEnvironment,
+  getConfigSchema: getArtificResponsesConfigSchema,
+  models: artificResponsesModels,
+  // Need a JWT so the tool-call loop can authenticate against paperclip's
+  // own /api/* endpoints (post comments, update issues, etc.).
+  supportsLocalAgentJwt: true,
+  // True is required to make the UI render the "Permissions & Configuration"
+  // section (which contains our ConfigFields). Mirrors cursor-cloud's pattern
+  // for cloud adapters even though we don't actually use an instructions bundle.
+  supportsInstructionsBundle: true,
+  requiresMaterializedRuntimeSkills: false,
+  listSkills: listArtificSkills,
+  syncSkills: syncArtificSkills,
+  agentConfigurationDoc: artificResponsesAgentConfigurationDoc,
+};
+
 const openCodeLocalAdapter: ServerAdapterModule = {
   type: "opencode_local",
   execute: openCodeExecute,
@@ -487,6 +517,7 @@ function registerBuiltInAdapters() {
     cursorLocalAdapter,
     geminiLocalAdapter,
     openclawGatewayAdapter,
+    artificResponsesAdapter,
     hermesLocalAdapter,
     processAdapter,
     httpAdapter,

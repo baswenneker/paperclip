@@ -43,7 +43,16 @@ export function validateConfiguredBindMode(input: {
   const errors: string[] = [];
 
   if (input.deploymentMode === "local_trusted" && bind !== "loopback") {
-    errors.push("local_trusted requires server.bind=loopback");
+    // Escape hatch for known-isolated deployments (e.g. docker containers
+    // where the host-side port mapping is bound to 127.0.0.1 only). See
+    // server/src/index.ts for the runtime counterpart of this flag.
+    const allowNetworkTrusted =
+      typeof process !== "undefined" &&
+      typeof process.env === "object" &&
+      process.env.PAPERCLIP_ALLOW_NETWORK_TRUSTED === "1";
+    if (!allowNetworkTrusted) {
+      errors.push("local_trusted requires server.bind=loopback");
+    }
   }
 
   if (bind === "custom" && !customBindHost) {

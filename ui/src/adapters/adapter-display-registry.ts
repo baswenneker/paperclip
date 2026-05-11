@@ -110,6 +110,12 @@ const adapterDisplayMap: Record<string, AdapterDisplayInfo> = {
     comingSoon: true,
     disabledLabel: "Configure OpenClaw within the App",
   },
+  artific_responses: {
+    label: "Artific",
+    description: "Route inference through platform.artific.nl (Responses API)",
+    icon: Sparkles,
+    recommended: true,
+  },
   process: {
     label: "Process",
     description: "Internal process adapter",
