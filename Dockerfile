@@ -53,12 +53,43 @@ ARG USER_UID=1000
 ARG USER_GID=1000
 WORKDIR /app
 COPY --chown=node:node --from=build /app /app
-RUN npm install --global --omit=dev @anthropic-ai/claude-code@latest @openai/codex@latest opencode-ai \
+RUN npm install --global --omit=dev \
+      @anthropic-ai/claude-code@latest \
+      @openai/codex@latest \
+      opencode-ai \
+      @mariozechner/pi-coding-agent \
   && apt-get update \
   && apt-get install -y --no-install-recommends openssh-client jq \
   && rm -rf /var/lib/apt/lists/* \
   && mkdir -p /paperclip \
   && chown node:node /paperclip
+
+# Pi reads ~/.pi/agent/models.json on startup. We bake a config that points at
+# the in-network pi-artific-proxy (chat-completions facade over Artific).
+# Pi resolves `apiKey` as the *env var name* — `$PI_ARTIFIC_KEY` is set in
+# docker-compose to the Artific org key.
+RUN mkdir -p /paperclip/.pi/agent \
+  && cat <<'EOF' > /paperclip/.pi/agent/models.json
+{
+  "providers": {
+    "artific": {
+      "baseUrl": "http://pi-artific-proxy:8080/v1",
+      "api": "openai-completions",
+      "apiKey": "PI_ARTIFIC_KEY",
+      "compat": {
+        "supportsDeveloperRole": false,
+        "supportsReasoningEffort": false
+      },
+      "models": [
+        { "id": "artific/sonnet", "name": "Claude Sonnet 4.6 (via Artific)", "contextWindow": 200000, "maxTokens": 8192 },
+        { "id": "artific/haiku",  "name": "Claude Haiku 4.5 (via Artific)",  "contextWindow": 200000, "maxTokens": 8192 },
+        { "id": "artific/opus",   "name": "Claude Opus 4.6 (via Artific)",   "contextWindow": 200000, "maxTokens": 8192 }
+      ]
+    }
+  }
+}
+EOF
+RUN chown -R node:node /paperclip/.pi
 
 COPY scripts/docker-entrypoint.sh /usr/local/bin/
 RUN chmod +x /usr/local/bin/docker-entrypoint.sh
